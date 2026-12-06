@@ -29,6 +29,7 @@ describe Radbas::Routing::Router do
       result = router.match("GET", "/hello/john/22")
       result.handler.should eq 2
       result.params.should eq({"name" => "john", "age" => "22"})
+      result.params?.should eq({"name" => "john", "age" => "22"})
 
       router.match("GET", "/hello/john/").match?.should be_false
       router.match("GET", "/hello/john/abc").match?.should be_false
@@ -142,8 +143,10 @@ describe Radbas::Routing::Router do
       result = router.match("PUT", "/hello")
       result.match?.should be_false
       result.allowed_methods.should eq ["GET", "POST", "HEAD"]
+      result.allowed_methods?.should eq ["GET", "POST", "HEAD"]
 
       router.match("PUT", "/nope").allowed_methods.should be_empty
+      router.match("PUT", "/nope").allowed_methods?.should be_nil
     end
 
     it "collects allowed methods across routes" do
@@ -169,7 +172,9 @@ describe Radbas::Routing::Router do
 
       result = router.match("GET", "/a")
       result.params.should be_empty
+      result.params?.should be_nil
       result.allowed_methods.should be_empty
+      result.allowed_methods?.should be_nil
     end
 
     it "requires exactly one leading slash" do

@@ -37,12 +37,12 @@ HTTP::Server.new(->(context : Context) {
   result = router.match(context.request)
   if handler = result.handler
     handler.call(context, result.params)
-  elsif result.allowed_methods.empty?
-    context.response.respond_with_status(:not_found)
-  else
+  elsif methods = result.allowed_methods?
     # respond_with_status would clear the Allow header
     context.response.status = :method_not_allowed
-    context.response.headers["Allow"] = result.allowed_methods.join(", ")
+    context.response.headers["Allow"] = methods.join(", ")
+  else
+    context.response.respond_with_status(:not_found)
   end
 }).listen("0.0.0.0", 8080)
 ```
@@ -69,6 +69,7 @@ HTTP::Server.new(->(context : Context) {
 - Routes must not contain `?` or `#`, and `match` expects a path without query string.
 - `HEAD` falls back to the `GET` handler unless a `HEAD` handler is defined.
 - If the path matches but the method does not, `result.allowed_methods` lists the allowed methods, for the `Allow` header of a 405 response.
+- `result.params?` and `result.allowed_methods?` return `nil` instead of allocating an empty hash or array.
 - Define all routes before serving requests. Matching never mutates the router, so it is safe across threads.
 
 ### Security

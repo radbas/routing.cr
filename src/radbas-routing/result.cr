@@ -27,8 +27,18 @@ struct Radbas::Routing::Result(T)
     @params || {} of String => String
   end
 
+  # Like `#params`, but `nil` instead of an empty hash when the route captured nothing.
+  def params? : Hash(String, String)?
+    @params
+  end
+
   # Methods the path accepts if it matched but the method did not, for the `Allow` header of a 405 response.
   def allowed_methods : Array(String)
     @allowed_methods || [] of String
+  end
+
+  # Like `#allowed_methods`, but `nil` instead of an empty array when no route accepts the path.
+  def allowed_methods? : Array(String)?
+    @allowed_methods
   end
 end
