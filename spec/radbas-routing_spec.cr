@@ -375,6 +375,13 @@ describe Radbas::Routing::Router do
       expect_raises(Radbas::Routing::Error) { router.build("user") }
     end
 
+    it "builds falsey param values" do
+      router = Router.new.map(["GET"], "/f/:flag", 1, name: "f")
+
+      router.build("f", {flag: false}).should eq "/f/false"
+      router.build("f", {"flag" => false}).should eq "/f/false"
+    end
+
     it "raises on params the route would not match" do
       router = Router.new
       router.map("GET", "/users/:id:d", 1, name: "user")

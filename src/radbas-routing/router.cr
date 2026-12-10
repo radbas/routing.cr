@@ -6,6 +6,7 @@ require "./result"
 # Maps HTTP methods and paths to handlers of type `T`.
 #
 # Routes are matched in order of priority: static > dynamic > catchall.
+# Priority applies per method: a static route lacking the method falls through to dynamic and catchall routes.
 # The router is read-only while matching; define all routes before serving requests.
 #
 # ```
@@ -82,7 +83,9 @@ class Radbas::Routing::Router(T)
 
   private def param(params, node : Node(T)) : String
     name = node.value
-    value = params[name]? || raise Error.new("No value given for param #{name}")
+    value = params[name]?
+    # `false` is a value, only a missing key is not
+    raise Error.new("No value given for param #{name}") if value.nil?
     value = value.to_s
     raise Error.new("Invalid value for param #{name}: #{value.inspect}") unless node.valid?(value)
     value
@@ -206,7 +209,7 @@ class Radbas::Routing::Router(T)
       return Result(T).new(found[0])
     end
 
-    # exactly one leading slash, so the router never sees a different path than a proxy in front of it
+    # strip exactly one leading slash, never collapse more, so the router sees the same path as a proxy in front of it
     return Result(T).new unless path.starts_with?('/')
     # "/" itself ends up at the empty segment
     found, params, methods = resolve(@root, path, 1, method, nil, nil)
