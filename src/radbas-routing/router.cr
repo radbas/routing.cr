@@ -2,6 +2,7 @@ require "uri"
 require "./error"
 require "./node"
 require "./result"
+require "./route"
 
 # Maps HTTP methods and paths to handlers of type `T`.
 #
@@ -39,6 +40,8 @@ class Radbas::Routing::Router(T)
   @validators : Hash(String, Validator) = VALIDATORS.dup
   @root = Node(T).new
   @named_routes = {} of String => Node(T)
+  # Route nodes with the path they were first mapped with, in mapping order.
+  @routes = [] of {String, Node(T)}
   # Routes without params, keyed by their decoded path.
   @static_routes = {} of String => Node(T)
 
@@ -115,10 +118,34 @@ class Radbas::Routing::Router(T)
     end
 
     node ||= insert(path, segments)
-    @named_routes[name] = node if name
-    handlers = node.handlers ||= {} of String => T
+    unless handlers = node.handlers
+      # a new route, possibly on a node that existed as part of a longer path
+      @routes << {"/#{path.lchop('/')}", node}
+      handlers = node.handlers = {} of String => T
+    end
+    if name
+      @named_routes[name] = node
+      node.name ||= name
+    end
     methods.each { |method| handlers[method] = handler }
     self
+  end
+
+  # Lists the mapped routes in the order each was first mapped, one entry per method.
+  #
+  # The implicit `HEAD` fallback to `GET` is not listed.
+  #
+  # ```
+  # router.map(["GET", "PUT"], "/users/:id:d", 1, name: "user")
+  # router.routes.map { |route| "#{route.method} #{route.path}" } # => ["GET /users/:id:d", "PUT /users/:id:d"]
+  # ```
+  def routes : Array(Route(T))
+    routes = [] of Route(T)
+    @routes.each do |path, node|
+      next unless handlers = node.handlers
+      handlers.each { |method, handler| routes << Route(T).new(method, path, handler, node.name) }
+    end
+    routes
   end
 
   # Returns the node of an existing route. Raises on a conflicting catchall.

@@ -15,6 +15,8 @@ class Radbas::Routing::Node(T)
   getter dynamic = [] of Node(T)
   property catchall : Node(T)?
   property handlers : Hash(String, T)?
+  # The first name given to the route.
+  property name : String?
 
   def initialize(
     @type : Type = :static,

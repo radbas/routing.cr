@@ -354,6 +354,60 @@ describe Radbas::Routing::Router do
     end
   end
 
+  describe "#routes" do
+    it "lists routes in mapping order" do
+      router = Router.new
+      router.map("GET", "/users/:id:d", 1, name: "user")
+      router.map("GET", "/", 2)
+      router.map("GET", "files/*path", 3)
+
+      router.routes.should eq [
+        Route.new("GET", "/users/:id:d", 1, "user"),
+        Route.new("GET", "/", 2, nil),
+        Route.new("GET", "/files/*path", 3, nil),
+      ]
+    end
+
+    it "lists one entry per method" do
+      router = Router.new
+      router.map(["GET", "PUT"], "/a", 1)
+      router.map("GET", "/b", 2)
+      router.map("DELETE", "/a", 3)
+
+      router.routes.map { |route| {route.method, route.path, route.handler} }.should eq [
+        {"GET", "/a", 1}, {"PUT", "/a", 1}, {"DELETE", "/a", 3}, {"GET", "/b", 2},
+      ]
+    end
+
+    it "lists routes on nodes of longer paths" do
+      router = Router.new
+      router.map("GET", "/a/b", 1)
+      router.map("GET", "/a", 2)
+
+      router.routes.map(&.path).should eq ["/a/b", "/a"]
+    end
+
+    it "keeps the first path and name" do
+      router = Router.new
+      router.map("GET", "/caf%C3%A9", 1)
+      router.map("POST", "/café", 2, name: "cafe")
+      router.map("PUT", "/café", 3, name: "coffee")
+
+      router.routes.map { |route| {route.path, route.name} }.uniq!.should eq [{"/caf%C3%A9", "cafe"}]
+    end
+
+    it "does not list rejected routes" do
+      router = Router.new.map("GET", "/a", 1)
+      expect_raises(Radbas::Routing::Error) { router.map("GET", "/a", 2) }
+
+      router.routes.should eq [Route.new("GET", "/a", 1, nil)]
+    end
+
+    it "is empty without routes" do
+      Router.new.routes.should be_empty
+    end
+  end
+
   describe "#build" do
     it "builds routes" do
       router = Router.new

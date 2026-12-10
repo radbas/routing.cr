@@ -100,6 +100,18 @@ router.build("user", {id: 42}) # => "/users/42"
 `build` percent-encodes values and checks them against the route's validators, so a built path always matches its route.
 Invalid route definitions and failed builds raise `Radbas::Routing::Error`.
 
+### Listing routes
+
+`routes` lists the mapped routes in the order each was first mapped, one entry per method, e.g. to generate docs:
+
+```crystal
+router.routes.each do |route|
+  puts "#{route.method} #{route.path} #{route.name}" # => GET /users/:id:d user
+end
+```
+
+Each route has the path as first mapped, the handler, and the first name it was given. The implicit `HEAD` fallback is not listed.
+
 ### Performance
 
 No cache: every request walks the route tree, without copying the path. Static routes and misses allocate nothing.
